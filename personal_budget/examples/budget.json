@@ -1,0 +1,50 @@
+{
+  "description": "Учебные вымышленные данные. Суммы указаны в копейках, месяцы отсчитываются от даты первой загрузки.",
+  "categories": [
+    ["food", "Продукты"],
+    ["transport", "Транспорт"],
+    ["housing", "Жильё"],
+    ["leisure", "Развлечения"],
+    ["health", "Здоровье"],
+    ["shopping", "Покупки"]
+  ],
+  "budgets": [
+    {"month_offset": -2, "planned_income": 6200000, "limits": {"food": 1200000, "transport": 450000, "housing": 2000000, "leisure": 400000, "health": 300000, "shopping": 700000}},
+    {"month_offset": -1, "planned_income": 5800000, "limits": {"food": 1100000, "transport": 450000, "housing": 1900000, "leisure": 350000, "health": 250000, "shopping": 650000}},
+    {"month_offset": 0, "planned_income": 5000000, "limits": {"food": 1000000, "transport": 500000, "housing": 1800000, "leisure": 0, "shopping": 700000}}
+  ],
+  "operations": [
+    {"month_offset": -2, "day": 1, "kind": "income", "amount": 6200000, "category": null, "comment": "Учебная зарплата"},
+    {"month_offset": -2, "day": 2, "kind": "expense", "amount": 320000, "category": "food", "comment": "Покупки на неделю"},
+    {"month_offset": -2, "day": 4, "kind": "expense", "amount": 150000, "category": "transport", "comment": "Проездной"},
+    {"month_offset": -2, "day": 5, "kind": "expense", "amount": 2000000, "category": "housing", "comment": "Жильё"},
+    {"month_offset": -2, "day": 7, "kind": "expense", "amount": 180000, "category": "food", "comment": "Продукты"},
+    {"month_offset": -2, "day": 9, "kind": "expense", "amount": 120000, "category": "leisure", "comment": "Кино"},
+    {"month_offset": -2, "day": 12, "kind": "income", "amount": 350000, "category": null, "comment": "Подработка"},
+    {"month_offset": -2, "day": 14, "kind": "expense", "amount": 90000, "category": "health", "comment": "Аптека"},
+    {"month_offset": -2, "day": 18, "kind": "expense", "amount": 260000, "category": "shopping", "comment": "Покупки для дома"},
+    {"month_offset": -2, "day": 23, "kind": "expense", "amount": 140000, "category": "transport", "comment": "Такси и автобус"},
+
+    {"month_offset": -1, "day": 1, "kind": "income", "amount": 5800000, "category": null, "comment": "Учебная зарплата"},
+    {"month_offset": -1, "day": 3, "kind": "expense", "amount": 1900000, "category": "housing", "comment": "Жильё"},
+    {"month_offset": -1, "day": 5, "kind": "expense", "amount": 440000, "category": "food", "comment": "Продукты"},
+    {"month_offset": -1, "day": 7, "kind": "expense", "amount": 210000, "category": "transport", "comment": "Проездной"},
+    {"month_offset": -1, "day": 9, "kind": "expense", "amount": 350000, "category": "leisure", "comment": "Культурные мероприятия"},
+    {"month_offset": -1, "day": 12, "kind": "income", "amount": 420000, "category": null, "comment": "Учебная подработка"},
+    {"month_offset": -1, "day": 15, "kind": "expense", "amount": 170000, "category": "health", "comment": "Аптека"},
+    {"month_offset": -1, "day": 20, "kind": "expense", "amount": 280000, "category": "shopping", "comment": "Покупки"},
+    {"month_offset": -1, "day": 25, "kind": "expense", "amount": 190000, "category": "food", "comment": "Покупки к выходным"},
+    {"month_offset": -1, "day": 27, "kind": "expense", "amount": 80000, "category": "transport", "comment": "Поездка"},
+
+    {"month_offset": 0, "day": 1, "kind": "income", "amount": 5000000, "category": null, "comment": "Учебная зарплата"},
+    {"month_offset": 0, "day": 2, "kind": "expense", "amount": 600000, "category": "food", "comment": "Продукты"},
+    {"month_offset": 0, "day": 4, "kind": "expense", "amount": 600000, "category": "food", "comment": "Покупки на неделю"},
+    {"month_offset": 0, "day": 5, "kind": "expense", "amount": 1200000, "category": "housing", "comment": "Жильё"},
+    {"month_offset": 0, "day": 7, "kind": "expense", "amount": 240000, "category": "transport", "comment": "Проездной"},
+    {"month_offset": 0, "day": 8, "kind": "expense", "amount": 60000, "category": "leisure", "comment": "Кофейня"},
+    {"month_offset": 0, "day": 10, "kind": "expense", "amount": 85000, "category": "health", "comment": "Аптека — категория без лимита"},
+    {"month_offset": 0, "day": 12, "kind": "expense", "amount": 300000, "category": "shopping", "comment": "Покупки"},
+    {"month_offset": 0, "day": 14, "kind": "income", "amount": 150000, "category": null, "comment": "Учебная подработка"},
+    {"month_offset": 0, "day": 17, "kind": "expense", "amount": 180000, "category": "transport", "comment": "Поездки"}
+  ]
+}

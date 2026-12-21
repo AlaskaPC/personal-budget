@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}План и факт{% endblock %}
+{% block breadcrumb %}План и факт{% endblock %}
+{% block content %}
+<section class="page-heading"><div><div class="eyebrow">АНАЛИЗ БЮДЖЕТА</div><h1>План и факт</h1><p>Сравнение лимитов с реальными расходами за {{ data.month|month_label|lower }}.</p></div><a class="button button-soft" href="{{ url_for('dashboard', month=data.month) }}">← К обзору</a></section>
+<section class="plan-fact-kpis">
+  <div class="plan-kpi"><span>Плановые лимиты</span><strong>{{ data.limits_total|money }}</strong><small>Сумма всех заданных лимитов</small></div>
+  <div class="plan-kpi"><span>Фактические расходы</span><strong>{{ data.expense_fact|money }}</strong><small>Все зарегистрированные расходы</small></div>
+  <div class="plan-kpi"><span>Свободный остаток</span><strong class="{% if data.free_balance < 0 %}text-danger{% endif %}">{{ data.free_balance|money }}</strong><small>Плановый доход минус лимиты</small></div>
+</section>
+<article class="panel plan-table-panel"><div class="panel-heading"><div><div class="eyebrow">ДЕТАЛИЗАЦИЯ</div><h2>Исполнение лимитов</h2><p>Остаток и процент использования по каждой категории</p></div><span class="records-count">{{ data.categories|length }} категорий</span></div>
+  <div class="table-scroll"><table class="data-table plan-table"><thead><tr><th>КАТЕГОРИЯ</th><th>ЛИМИТ</th><th>РАСХОД</th><th>ОСТАТОК ЛИМИТА</th><th>ИСПОЛНЕНИЕ</th><th>СТАТУС</th></tr></thead><tbody>
+  {% for category in data.categories %}<tr><td><div class="category-table-name"><span class="category-symbol category-{{ loop.index }}">{% if loop.index == 1 %}⌂{% elif loop.index == 2 %}↗{% elif loop.index == 3 %}⌂{% elif loop.index == 4 %}✳{% elif loop.index == 5 %}＋{% else %}◇{% endif %}</span><strong>{{ category.name }}</strong></div></td><td>{{ category.limit|money if category.limit is not none else '—' }}</td><td><strong>{{ category.spent|money }}</strong></td><td>{% if category.remaining is not none %}<strong class="{% if category.remaining < 0 %}text-danger{% else %}text-success{% endif %}">{{ category.remaining|money }}</strong>{% else %}—{% endif %}</td><td><div class="table-progress-cell"><span>{{ category.execution|percent }}</span><div class="progress-track"><span class="progress-fill {% if category.status_key == 'danger' %}fill-danger{% elif category.status_key == 'warning' %}fill-warning{% else %}fill-{{ loop.index }}{% endif %}" style="width: {{ category.progress }}%"></span></div></div></td><td><span class="status-pill status-pill-{{ category.status_key }}">{{ category.status }}</span></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="table-note"><span>i</span> При нулевом лимите процент исполнения не рассчитывается. Расходы без лимита учитываются в общей сумме и отмечаются отдельно.</div>
+</article>
+{% endblock %}
