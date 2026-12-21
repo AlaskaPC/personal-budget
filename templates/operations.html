@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Журнал операций{% endblock %}
+{% block breadcrumb %}Операции{% endblock %}
+{% block content %}
+<section class="page-heading"><div><div class="eyebrow">ДВИЖЕНИЕ СРЕДСТВ</div><h1>Журнал операций</h1><p>Все доходы и расходы за {{ month|month_label|lower }} в одном месте.</p></div><a class="button button-soft" href="{{ url_for('export_csv', month=month, kind=kind, category=category_filter) }}"><span class="button-icon">↓</span> Скачать CSV</a></section>
+
+<section class="operation-summary-grid">
+  <div class="small-stat"><span class="small-stat-icon small-stat-income">↙</span><div><small>Доходы за месяц</small><strong>{{ month_data.income_fact|money }}</strong></div></div>
+  <div class="small-stat"><span class="small-stat-icon small-stat-expense">↗</span><div><small>Расходы за месяц</small><strong>{{ month_data.expense_fact|money }}</strong></div></div>
+  <div class="small-stat"><span class="small-stat-icon small-stat-count">≡</span><div><small>Количество операций</small><strong>{{ month_data.operation_count }}</strong></div></div>
+</section>
+
+<section class="content-grid operations-layout">
+  <article class="panel add-operation-panel">
+    <div class="panel-heading"><div><div class="eyebrow">НОВАЯ ЗАПИСЬ</div><h2>Добавить операцию</h2><p>Заполни данные о движении денег</p></div><span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+    <form method="post" action="{{ url_for('add_operation') }}" class="operation-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}">
+      <label class="field-label">Тип операции</label>
+      <div class="segmented-control"><label class="segment-option"><input type="radio" name="kind" value="expense" {% if form_values.get('kind', 'expense') == 'expense' %}checked{% endif %}><span>↗ Расход</span></label><label class="segment-option"><input type="radio" name="kind" value="income" {% if form_values.get('kind') == 'income' %}checked{% endif %}><span>↙ Доход</span></label></div>
+      {% if form_errors.get('kind') %}<small class="field-error">{{ form_errors.get('kind') }}</small>{% endif %}
+      <label class="field-label" for="operation-date">Дата</label><input class="form-control" id="operation-date" name="operation_date" type="date" value="{{ form_values.get('operation_date', month ~ '-01') }}" required {% if form_errors.get('operation_date') %}aria-invalid="true"{% endif %}>{% if form_errors.get('operation_date') %}<small class="field-error">{{ form_errors.get('operation_date') }}</small>{% endif %}
+      <div class="form-field" data-category-field><label class="field-label" for="operation-category">Категория расхода</label><select class="form-control" id="operation-category" name="category_id" {% if form_errors.get('category_id') %}aria-invalid="true"{% endif %}><option value="">Выберите категорию</option>{% for category in all_categories %}<option value="{{ category.id }}" {% if form_values.get('category_id')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>{% if form_errors.get('category_id') %}<small class="field-error">{{ form_errors.get('category_id') }}</small>{% endif %}</div>
+      <label class="field-label" for="operation-amount">Сумма, ₽</label><div class="money-input-wrap"><span class="money-input-symbol">₽</span><input class="form-control" id="operation-amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0,00" value="{{ form_values.get('amount', '') }}" required {% if form_errors.get('amount') %}aria-invalid="true"{% endif %}></div>{% if form_errors.get('amount') %}<small class="field-error">{{ form_errors.get('amount') }}</small>{% endif %}
+      <label class="field-label" for="operation-comment">Комментарий <span class="optional-label">необязательно</span></label><textarea class="form-control textarea-control" id="operation-comment" name="comment" maxlength="500" rows="3" placeholder="Например, покупка продуктов на неделю">{{ form_values.get('comment', '') }}</textarea>{% if form_errors.get('comment') %}<small class="field-error">{{ form_errors.get('comment') }}</small>{% endif %}
+      <button class="button button-primary button-wide" type="submit">Сохранить операцию <span>→</span></button>
+    </form>
+  </article>
+
+  <article class="panel transaction-panel">
+    <div class="panel-heading"><div><div class="eyebrow">ИСТОРИЯ</div><h2>Все операции</h2><p>Фильтруй записи и контролируй движение средств</p></div><span class="records-count">{{ rows|length }} записей</span></div>
+    <form class="filters-row" method="get" action="{{ url_for('operations') }}">
+      <input type="hidden" name="month" value="{{ month }}">
+      <label class="filter-select"><span class="sr-only">Тип операции</span><select name="kind" onchange="this.form.submit()"><option value="all" {% if kind == 'all' %}selected{% endif %}>Все типы</option><option value="expense" {% if kind == 'expense' %}selected{% endif %}>Расходы</option><option value="income" {% if kind == 'income' %}selected{% endif %}>Доходы</option></select></label>
+      <label class="filter-select"><span class="sr-only">Категория</span><select name="category" onchange="this.form.submit()"><option value="all" {% if category_filter == 'all' %}selected{% endif %}>Все категории</option>{% for category in all_categories %}<option value="{{ category.id }}" {% if category_filter|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+    </form>
+    {% if rows %}
+      <div class="table-scroll"><table class="data-table operations-table"><thead><tr><th>ОПЕРАЦИЯ</th><th>ДАТА</th><th>СУММА</th><th></th></tr></thead><tbody>
+      {% for row in rows %}<tr><td><div class="table-main-cell"><span class="operation-avatar {% if row.kind == 'income' %}avatar-income{% else %}avatar-expense{% endif %}">{% if row.kind == 'income' %}↙{% else %}↗{% endif %}</span><span><strong>{{ row.category_name or 'Доход' }}</strong><small>{{ row.comment or ('Поступление' if row.kind == 'income' else 'Расход') }}</small></span></div></td><td class="date-cell">{{ row.operation_date }}</td><td><strong class="table-amount {% if row.kind == 'income' %}amount-positive{% endif %}">{% if row.kind == 'income' %}+{% else %}−{% endif %}{{ row.amount_cents|money }}</strong></td><td><form method="post" action="{{ url_for('delete_operation', operation_id=row.id) }}" data-confirm="Удалить эту операцию? Действие нельзя отменить."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ month }}"><button class="icon-button delete-button" type="submit" aria-label="Удалить операцию" title="Удалить">×</button></form></td></tr>{% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty-state table-empty"><span class="empty-icon">⌕</span><strong>Ничего не найдено</strong><p>В этом месяце пока нет операций с выбранными фильтрами.</p></div>{% endif %}
+  </article>
+</section>
+{% endblock %}

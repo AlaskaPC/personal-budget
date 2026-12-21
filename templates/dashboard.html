@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Обзор бюджета{% endblock %}
+{% block breadcrumb %}Обзор бюджета{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><div class="eyebrow">УПРАВЛЕНИЕ ЛИЧНЫМИ ФИНАНСАМИ</div><h1>Финансовый обзор</h1><p>Состояние бюджета и основные показатели за {{ data.month|month_label|lower }}.</p></div>
+  <a class="button button-primary" href="{{ url_for('operations', month=data.month) }}"><span class="button-plus">＋</span> Добавить операцию</a>
+</section>
+
+{% if data.has_warning %}<div class="notice notice-warning"><span class="notice-icon">!</span><div><strong>Лимиты выше планового дохода</strong><p>Плановый свободный остаток отрицательный. Пересмотрите распределение бюджета.</p></div><a href="#budget-editor">Изменить бюджет <span>→</span></a></div>{% endif %}
+
+<section class="overview-grid">
+  <article class="hero-card">
+    <div class="hero-topline"><span class="hero-label">ПЛАНОВЫЙ СВОБОДНЫЙ ОСТАТОК</span><span class="hero-period"><span class="period-dot"></span>{{ data.month|month_label }}</span></div>
+    <div class="hero-amount">{{ data.free_balance|money }}</div>
+    <div class="hero-caption">Плановый доход за вычетом всех лимитов</div>
+    <div class="hero-divider"></div>
+    <div class="hero-stats">
+      <div><span>Плановый доход</span><strong>{{ data.planned_income|money }}</strong></div>
+      <div><span>Распределено по лимитам</span><strong>{{ data.limits_total|money }}</strong></div>
+    </div>
+    <div class="hero-decoration hero-decoration-one"></div><div class="hero-decoration hero-decoration-two"></div>
+  </article>
+
+  <article class="metric-card metric-income">
+    <div class="metric-top"><span class="metric-icon icon-income"><svg viewBox="0 0 24 24"><path d="M5 16.5 10 11l3.5 3.5L20 7.5M14.5 7.5H20v5.5"/></svg></span><span class="metric-label">ФАКТИЧЕСКИЙ ДОХОД</span></div>
+    <div class="metric-value">{{ data.income_fact|money }}</div>
+    <div class="metric-foot"><span class="metric-foot-dot green"></span> {{ data.operation_count }} операций за месяц</div>
+  </article>
+  <article class="metric-card metric-expense">
+    <div class="metric-top"><span class="metric-icon icon-expense"><svg viewBox="0 0 24 24"><path d="M5 7.5 10 13l3.5-3.5L20 16.5M14.5 16.5H20V11"/></svg></span><span class="metric-label">ФАКТИЧЕСКИЕ РАСХОДЫ</span></div>
+    <div class="metric-value">{{ data.expense_fact|money }}</div>
+    <div class="metric-foot"><span class="metric-foot-dot coral"></span> {{ data.overrun_count }} категорий с превышением</div>
+  </article>
+</section>
+
+<section class="content-grid dashboard-grid">
+  <article class="panel budget-panel" id="budget-editor">
+    <div class="panel-heading"><div><div class="eyebrow">ПЛАНИРОВАНИЕ</div><h2>Месячный бюджет</h2><p>Настрой доход и лимиты на месяц</p></div><span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5h16M6.5 4.5h11A2.5 2.5 0 0 1 20 7v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2.5 2.5 0 0 1 2.5-2.5Z"/><path d="M15.5 14h2"/></svg></span></div>
+    <form method="post" action="{{ url_for('save_budget') }}" class="budget-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ data.month }}">
+      <label class="field-label" for="planned-income">Плановый доход, ₽</label>
+      <div class="money-input-wrap"><span class="money-input-symbol">₽</span><input id="planned-income" name="planned_income" type="number" min="0" step="0.01" required placeholder="Например, 75 000" value="{{ form_values.get('planned_income', data.planned_income|amount_input if data.budget_exists else '') }}" {% if form_errors.get('planned_income') %}aria-invalid="true"{% endif %}></div>
+      {% if form_errors.get('planned_income') %}<small class="field-error">{{ form_errors.get('planned_income') }}</small>{% endif %}
+      <div class="field-separator"><span>ЛИМИТЫ ПО КАТЕГОРИЯМ</span><i></i></div>
+      <div class="limit-input-list">
+        {% for category in data.categories %}
+        <div class="limit-input-block"><label class="limit-input-row" for="limit-{{ category.id }}"><span class="category-symbol category-{{ loop.index }}">{% if loop.index == 1 %}⌂{% elif loop.index == 2 %}↗{% elif loop.index == 3 %}⌂{% elif loop.index == 4 %}✳{% elif loop.index == 5 %}＋{% else %}◇{% endif %}</span><span class="limit-name">{{ category.name }}</span><span class="limit-field"><input id="limit-{{ category.id }}" name="limit_{{ category.id }}" type="number" min="0" step="0.01" placeholder="Без лимита" value="{{ form_values.get('limit_' ~ category.id, category.limit|amount_input if category.limit is not none else '') }}" {% if form_errors.get('limit_' ~ category.id) %}aria-invalid="true"{% endif %}><small>₽</small></span></label>{% if form_errors.get('limit_' ~ category.id) %}<small class="field-error">{{ form_errors.get('limit_' ~ category.id) }}</small>{% endif %}</div>
+        {% endfor %}
+      </div>
+      <div class="form-hint"><span>i</span> Оставь поле пустым, чтобы не задавать лимит. Ноль — это отдельный нулевой лимит.</div>
+      <button class="button button-primary button-wide" type="submit">Сохранить бюджет <span>→</span></button>
+    </form>
+    <div class="copy-budget-row"><div><strong>Начать с прошлого месяца?</strong><small>Скопировать доход и лимиты без операций</small></div><form method="post" action="{{ url_for('copy_budget') }}" data-confirm="Скопировать бюджет за предыдущий месяц? Текущие операции не будут перенесены."><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="month" value="{{ data.month }}"><button class="button button-soft" type="submit" {% if data.budget_exists %}disabled title="Бюджет этого месяца уже существует"{% endif %}>Копировать</button></form></div>
+  </article>
+
+  <article class="panel category-panel">
+    <div class="panel-heading"><div><div class="eyebrow">КОНТРОЛЬ РАСХОДОВ</div><h2>Лимиты по категориям</h2><p>План и фактические расходы</p></div><a class="text-link" href="{{ url_for('plan_fact', month=data.month) }}">Все категории <span>→</span></a></div>
+    {% if data.categories|selectattr('limit', 'ne', none)|list|length == 0 %}
+      <div class="empty-state"><span class="empty-icon">◌</span><strong>Пока нет лимитов</strong><p>Добавь плановые суммы слева, чтобы отслеживать расходы.</p><a href="#budget-editor">Настроить бюджет →</a></div>
+    {% else %}
+      <div class="category-progress-list">
+      {% for category in data.categories %}
+        <div class="category-progress-item">
+          <div class="progress-top"><div class="progress-name"><span class="category-symbol category-{{ loop.index }}">{% if loop.index == 1 %}⌂{% elif loop.index == 2 %}↗{% elif loop.index == 3 %}⌂{% elif loop.index == 4 %}✳{% elif loop.index == 5 %}＋{% else %}◇{% endif %}</span><strong>{{ category.name }}</strong></div><span class="progress-percent">{{ category.execution|percent }}</span></div>
+          <div class="progress-track"><span class="progress-fill {% if category.status_key == 'danger' %}fill-danger{% elif category.status_key == 'warning' %}fill-warning{% else %}fill-{{ loop.index }}{% endif %}" style="width: {{ category.progress }}%"></span></div>
+          <div class="progress-bottom"><span>{{ category.spent|money }} из {{ category.limit|money if category.limit is not none else 'лимит не задан' }}</span><span class="status-text status-{{ category.status_key }}">{{ category.status }}</span></div>
+        </div>
+      {% endfor %}
+      </div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="content-grid lower-grid">
+  <article class="panel distribution-panel">
+    <div class="panel-heading"><div><div class="eyebrow">СТРУКТУРА</div><h2>Куда уходят деньги</h2><p>Распределение фактических расходов</p></div><span class="panel-icon panel-icon-violet"><svg viewBox="0 0 24 24"><path d="M12 3.5v8.5h8.5A8.5 8.5 0 1 1 12 3.5Z"/><path d="M16 3.5a8.5 8.5 0 0 1 4.5 4.5H16V3.5Z"/></svg></span></div>
+    <div class="distribution-content">
+      <div class="donut-wrap"><div class="donut-chart" style="background: {{ data.donut_background }}"><div class="donut-center"><strong>{{ data.expense_fact|money }}</strong><small>всего расходов</small></div></div></div>
+      <div class="distribution-legend">
+        {% for category in data.expense_share_rows if category.spent > 0 %}
+        <div class="legend-row"><span class="legend-dot legend-{{ category.color_index }}"></span><span class="legend-name">{{ category.name }}</span><strong>{{ category.share|round(1) }}%</strong></div>
+        {% else %}<div class="empty-inline">Пока нет расходов за этот месяц.</div>{% endfor %}
+      </div>
+    </div>
+  </article>
+
+  <article class="panel recent-panel">
+    <div class="panel-heading"><div><div class="eyebrow">ПОСЛЕДНИЕ ДЕЙСТВИЯ</div><h2>Недавние операции</h2><p>Свежие записи в журнале</p></div><a class="text-link" href="{{ url_for('operations', month=data.month) }}">Весь журнал <span>→</span></a></div>
+    {% if data.operations %}
+      <div class="mini-operations">
+      {% for operation in data.operations[:5] %}
+        <div class="mini-operation"><span class="operation-avatar {% if operation.kind == 'income' %}avatar-income{% else %}avatar-expense{% endif %}">{% if operation.kind == 'income' %}↙{% else %}↗{% endif %}</span><span class="mini-operation-copy"><strong>{{ operation.category_name or 'Доход' }}</strong><small>{{ operation.comment or ('Пополнение' if operation.kind == 'income' else 'Расход') }} · {{ operation.operation_date }}</small></span><strong class="mini-operation-amount {% if operation.kind == 'income' %}amount-positive{% endif %}">{% if operation.kind == 'income' %}+{% else %}−{% endif %}{{ operation.amount_cents|money }}</strong></div>
+      {% endfor %}
+      </div>
+    {% else %}<div class="empty-state compact-empty"><span class="empty-icon">↗</span><strong>Операций пока нет</strong><p>Добавь первую запись, чтобы увидеть статистику.</p><a href="{{ url_for('operations', month=data.month) }}">Добавить операцию →</a></div>{% endif %}
+  </article>
+</section>
+{% endblock %}
